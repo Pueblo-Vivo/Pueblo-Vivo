@@ -134,7 +134,7 @@ button{font-family:inherit;cursor:pointer}
 .pvback{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--forest);border-radius:999px;padding:7px 13px 7px 10px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:var(--shadow-sm);flex:0 0 auto}
 .pvback svg{width:16px;height:16px}
 .pvback:active{transform:scale(.97)}
-.pvsec{font-family:'Fraunces',serif;font-weight:700;font-size:15px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvsec{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(21px,5.6vw,26px);color:var(--ink);letter-spacing:.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg{display:flex;background:#ece5d8;border-radius:16px;padding:4px;gap:3px;width:100%;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.06)}
 .seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:11.5px;line-height:1.14;white-space:normal;text-align:center;
@@ -854,6 +854,31 @@ body.listmode .lv-tolist{display:none}
   .sheet.open{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
   .sheet .grip{display:none}
 }
+/* ===== Alojarte: barra de búsqueda por fechas + ocupación (estilo Booking) ===== */
+.lvstay{display:none;gap:8px;padding:2px 14px 11px;align-items:stretch;flex-wrap:wrap}
+.lvstay.show{display:flex}
+.lvstay-seg{flex:1 1 180px;min-width:150px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0d8c8;border-radius:13px;padding:9px 13px;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.lvstay-seg svg{width:20px;height:20px;color:var(--forest);flex:none}
+.lvstay-txt{display:flex;flex-direction:column;min-width:0}
+.lvstay-txt b{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:none}
+.lvstay-txt span{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvstay-txt span.ph{color:#9a917f;font-weight:500}
+.lvstay-go{flex:0 0 auto;border:0;border-radius:13px;background:var(--terra);color:#fff;font-weight:800;font-size:15px;padding:0 24px;cursor:pointer}
+@media(max-width:620px){ .lvstay-seg{flex:1 1 100%} .lvstay-go{flex:1 1 100%;padding:13px} }
+#occModal{display:none;position:fixed;inset:0;z-index:2100;background:rgba(28,26,21,.5);align-items:center;justify-content:center;padding:20px}
+#occModal.show{display:flex}
+#occModal .card{background:var(--cream);border-radius:18px;padding:18px;max-width:340px;width:100%;box-shadow:var(--shadow)}
+#occModal h3{margin:0 0 6px;font-family:'Fraunces',serif;color:var(--forest);font-size:17px}
+.occrow{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+.occrow>span{font-size:15px;font-weight:600;color:var(--ink)}
+.occctrl{display:flex;align-items:center;gap:14px}
+.occctrl button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--terra);background:#fff;color:var(--terra);font-size:20px;font-weight:700;cursor:pointer;line-height:1;display:grid;place-items:center}
+.occctrl button:disabled{opacity:.35;cursor:default}
+.occctrl b{min-width:20px;text-align:center;font-size:16px}
+.occbtns{display:flex;gap:10px;margin-top:16px}
+.occbtns button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer}
+#occClear{background:#efe7d8;color:#6b6152}
+#occDone{background:var(--terra);color:#fff}
 </style>
 </head>
 <body>
@@ -977,6 +1002,17 @@ body.listmode .lv-tolist{display:none}
 
 <div id="listView">
   <div class="lv-bar"><div class="lv-count" id="lvCount"></div></div>
+  <div class="lvstay" id="lvStay">
+    <button class="lvstay-seg" id="lvStayDates" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span class="lvstay-txt"><b>Fechas</b><span id="lvStayDatesVal" class="ph">Seleccionar fechas</span></span>
+    </button>
+    <button class="lvstay-seg" id="lvStayOcc" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span class="lvstay-txt"><b>Ocupación</b><span id="lvStayOccVal" class="ph">Seleccioná la ocupación</span></span>
+    </button>
+    <button class="lvstay-go" id="lvStayGo" type="button">Buscar</button>
+  </div>
   <div class="comu-search lv-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="lvQ" placeholder="Buscar por nombre…"><button class="lvqx" id="lvQX" hidden aria-label="Borrar">✕</button></div>
   <div class="lv-body">
     <div class="lv-side">
@@ -1156,6 +1192,13 @@ function showInicio(){
   <div class="calselbar" id="calSelTxt"></div>
   <div class="calbtns"><button id="calClear" type="button">Limpiar</button><button id="calDone" type="button">Listo</button></div>
 </div></div>
+<div id="occModal"><div class="card">
+  <h3>¿Cuántos van?</h3>
+  <div class="occrow"><span>Adultos</span><div class="occctrl"><button type="button" data-occ="a" data-d="-1">−</button><b id="occA">0</b><button type="button" data-occ="a" data-d="1">+</button></div></div>
+  <div class="occrow"><span>Menores</span><div class="occctrl"><button type="button" data-occ="n" data-d="-1">−</button><b id="occN">0</b><button type="button" data-occ="n" data-d="1">+</button></div></div>
+  <div class="occrow"><span>Habitaciones</span><div class="occctrl"><button type="button" data-occ="h" data-d="-1">−</button><b id="occH">0</b><button type="button" data-occ="h" data-d="1">+</button></div></div>
+  <div class="occbtns"><button id="occClear" type="button">Limpiar</button><button id="occDone" type="button">Listo</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="lib/leaflet.js"></script>
@@ -1256,7 +1299,7 @@ const FILT_NUEVO=()=>({maxPrice:null,minSize:0,orient:[]});
 const FILT_SEC={alojar:FILT_NUEVO(),casa:FILT_NUEVO(),terreno:FILT_NUEVO()};
 function FI(){ return FILT_SEC[secFiltros()]; }
 let LISTON=true;   // Comprar/Alojar arrancan en vista de LISTA (el mapa se abre con un botón)
-const LFILT_NUEVO=()=>({maxPrice:null,maxSup:0,barrio:'',conCasa:false,minCap:0,minHab:0,amen:[],sort:'',q:''});
+const LFILT_NUEVO=()=>({maxPrice:null,maxSup:0,barrio:'',conCasa:false,minCap:0,minHab:0,adultos:0,menores:0,amen:[],sort:'',q:''});
 const LFILT_SEC={alojar:LFILT_NUEVO(),casa:LFILT_NUEVO(),terreno:LFILT_NUEVO()};
 function LF(){ return LFILT_SEC[secFiltros()]; }   // filtros de la vista de lista, por sección
 /* Buscador por nombre. Sin acentos y sin mayúsculas, así "agape" encuentra "Ágape".
@@ -1505,6 +1548,7 @@ function renderListView(){
   if(q){ if(q.value!==LF().q)q.value=LF().q;
     const x=document.getElementById('lvQX'); if(x)x.hidden=!LF().q;
     q.placeholder=isAlojar?'Buscar casa por nombre…':(ventaTipo==='casa'?'Buscar casa por nombre…':'Buscar terreno por nombre o lote…'); }
+  renderStayTop(isAlojar);
   renderLvFilters(isAlojar);
   const list=document.getElementById('lvList');
   if(!items.length){list.innerHTML='<div class="comu-empty">No hay resultados con esos filtros. Probá aflojar los filtros.</div>';return;}
@@ -1536,11 +1580,8 @@ function renderLvFilters(isAlojar){
   const opt=(v,cur,lab)=>'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+lab+'</option>';
   let html='';
   if(isAlojar){
-    const d=stayDates();
+    // Fechas y ocupación ahora van en la barra de arriba (no en los filtros)
     html+='<select id="lfPrice"><option value="">Precio: todos</option>'+[30,50,80,120,200].map(v=>opt(v,LF().maxPrice,'Hasta '+enPesos(v)+'/noche')).join('')+'</select>';
-    html+='<select id="lfCap"><option value="0">Personas: todas</option>'+[2,3,4,5,6].map(v=>opt(v,LF().minCap,v+'+ personas')).join('')+'</select>';
-    html+='<select id="lfHab"><option value="0">Habitaciones: todas</option>'+[1,2,3].map(v=>opt(v,LF().minHab,v+'+ hab.')).join('')+'</select>';
-    html+='<button class="lvchip'+(d?' on':'')+'" id="lfDates">'+ic('cal')+(d?(fmtShort(d[0])+' → '+fmtShort(d[1])):'Fechas')+'</button>';
     html+='<select id="lfSort"><option value="">Orden: recomendado</option>'+opt('precio-asc',LF().sort,'Ordenar: menor precio')+opt('precio-desc',LF().sort,'Ordenar: mayor precio')+'</select>';
   }else{
     html+='<select id="lfPrice"><option value="">Precio: todos</option>'+[30000,50000,80000,120000,200000].map(v=>opt(v,LF().maxPrice,'Hasta USD '+money(v))).join('')+'</select>';
@@ -1553,9 +1594,7 @@ function renderLvFilters(isAlojar){
   const P=document.getElementById('lfPrice');if(P)P.onchange=e=>{LF().maxPrice=e.target.value?+e.target.value:null;renderListView();};
   const SO=document.getElementById('lfSort');if(SO)SO.onchange=e=>{LF().sort=e.target.value||'';renderListView();};
   if(isAlojar){
-    const C=document.getElementById('lfCap');if(C)C.onchange=e=>{LF().minCap=+e.target.value||0;renderListView();};
-    const H=document.getElementById('lfHab');if(H)H.onchange=e=>{LF().minHab=+e.target.value||0;renderListView();};
-    const D=document.getElementById('lfDates');if(D)D.onclick=()=>openCal({inDate:stayIn,outDate:stayOut,title:'Fechas de tu estadía',onDone:(a,b)=>{stayIn=a;stayOut=b;renderListView();}});
+    /* fechas y ocupación se manejan desde la barra de arriba */
   }else{
     const S=document.getElementById('lfSup');if(S)S.onchange=e=>{LF().maxSup=+e.target.value||0;renderListView();};
     const B=document.getElementById('lfBarrio');if(B)B.onchange=e=>{LF().barrio=e.target.value||'';renderListView();};
@@ -1567,6 +1606,32 @@ function renderLvFilters(isAlojar){
     if(MODE==='alojar'){ stayIn=null; stayOut=null; }
     renderListView(); applyFilter();
   };
+}
+/* Barra de arriba de Alojarte: fechas + ocupación + Buscar (reemplaza el buscador por nombre) */
+function renderStayTop(isAlojar){
+  var stay=document.getElementById('lvStay'), search=document.querySelector('.lv-search');
+  if(stay) stay.classList.toggle('show', !!isAlojar);
+  if(search) search.style.display = isAlojar?'none':'';
+  if(!isAlojar) return;
+  var d=stayDates(), dv=document.getElementById('lvStayDatesVal');
+  if(dv){ dv.textContent=d?(fmtShort(d[0])+' — '+fmtShort(d[1])):'Seleccionar fechas'; dv.classList.toggle('ph',!d); }
+  var a=LF().adultos||0,n=LF().menores||0,h=LF().minHab||0, ov=document.getElementById('lvStayOccVal');
+  if(ov){ ov.textContent=(a+n+h)?(a+' adultos · '+n+' menores · '+h+' hab'):'Seleccioná la ocupación'; ov.classList.toggle('ph',!(a+n+h)); }
+  var bd=document.getElementById('lvStayDates'); if(bd) bd.onclick=function(){ openCal({inDate:stayIn,outDate:stayOut,title:'Fechas de tu estadía',onDone:function(x,y){stayIn=x;stayOut=y;renderListView();}}); };
+  var bo=document.getElementById('lvStayOcc'); if(bo) bo.onclick=openOcc;
+  var bg=document.getElementById('lvStayGo'); if(bg) bg.onclick=function(){ renderListView(); };
+}
+function openOcc(){
+  var m=document.getElementById('occModal'); if(!m)return;
+  var a=LF().adultos||0,n=LF().menores||0,h=LF().minHab||0;
+  function paint(){ document.getElementById('occA').textContent=a; document.getElementById('occN').textContent=n; document.getElementById('occH').textContent=h;
+    m.querySelectorAll('[data-occ]').forEach(function(b){ if(+b.dataset.d<0){ var cur=(b.dataset.occ==='a'?a:b.dataset.occ==='n'?n:h); b.disabled=(cur<=0); } }); }
+  paint(); m.classList.add('show');
+  m.querySelectorAll('[data-occ]').forEach(function(b){ b.onclick=function(){ var f=b.dataset.occ, d=+b.dataset.d;
+    if(f==='a') a=Math.max(0,a+d); else if(f==='n') n=Math.max(0,n+d); else h=Math.max(0,h+d); paint(); }; });
+  document.getElementById('occClear').onclick=function(){ a=n=h=0; paint(); };
+  document.getElementById('occDone').onclick=function(){ LF().adultos=a; LF().menores=n; LF().minCap=a+n; LF().minHab=h; m.classList.remove('show'); renderListView(); };
+  m.onclick=function(e){ if(e.target===m) m.classList.remove('show'); };   // cerrar tocando afuera
 }
 /* ===== Disponibilidad por fechas (Alojarte estilo Airbnb) ===== */
 let stayIn=null, stayOut=null;
@@ -1876,7 +1941,8 @@ function setMode(m){
   document.getElementById('mAlojar').classList.toggle('active',m==='alojar');
   document.getElementById('mComunidad').classList.toggle('active',m==='comunidad');
   var _sn=document.getElementById('pvSecName');
-  if(_sn) _sn.textContent=(m==='comunidad'?'Comunidad':m==='alojar'?'Alojarte':ventaTipo==='terreno'?'Comprar terreno':'Comprar casa');
+  if(_sn){ _sn.textContent=(m==='comunidad'?'Comunidad':m==='alojar'?'Alojarte':ventaTipo==='terreno'?'Comprar terreno':'Comprar casa');
+    _sn.style.color=(m==='comunidad'?'#a26b2a':m==='alojar'?'#2b9aa0':ventaTipo==='terreno'?'#e07d2b':'#9a4d9e'); }
   updateTray();
   const isComu=m==='comunidad';
   const isList=(m==='comprar'||m==='alojar')&&LISTON;
