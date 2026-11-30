@@ -128,6 +128,13 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---------- Mode toggle ---------- */
 .modebar{position:relative;z-index:1150;background:var(--cream);padding:9px 14px 0;display:flex;justify-content:center}
+/* Pantalla de inicio como navegación: se ocultan las pestañas y se muestra "← Inicio" + sección actual */
+.modebar .seg{display:none}
+.modebar .pvnav{display:flex;align-items:center;gap:10px;width:100%;max-width:540px}
+.pvback{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--forest);border-radius:999px;padding:7px 13px 7px 10px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:var(--shadow-sm);flex:0 0 auto}
+.pvback svg{width:16px;height:16px}
+.pvback:active{transform:scale(.97)}
+.pvsec{font-family:'Fraunces',serif;font-weight:700;font-size:15px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg{display:flex;background:#ece5d8;border-radius:16px;padding:4px;gap:3px;width:100%;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.06)}
 .seg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:11.5px;line-height:1.14;white-space:normal;text-align:center;
@@ -898,6 +905,13 @@ body.listmode .lv-tolist{display:none}
     <button id="mComprarCasa" class="casa" data-mode="casa"><i class="sdot" style="background:#9a4d9e"></i>Comprar casa</button>
     <button id="mComprarTerreno" class="terr" data-mode="terreno"><i class="sdot" style="background:#e07d2b"></i>Comprar terreno</button>
   </div>
+  <div class="pvnav" id="pvNav">
+    <button id="pvBack" class="pvback" type="button" aria-label="Volver a inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      Inicio
+    </button>
+    <span class="pvsec" id="pvSecName"></span>
+  </div>
 </div>
 
 <div class="filters" id="filters"></div>
@@ -1108,6 +1122,8 @@ function showInicio(){
     var el=document.getElementById('pvInicio'); if(el) el.classList.remove('show');
     var btn=document.getElementById(b.dataset.btn); if(btn) btn.click();   // reusa la lógica de los botones de arriba
   });
+  var back=document.getElementById('pvBack');
+  if(back) back.addEventListener('click',function(){ var el=document.getElementById('pvInicio'); if(el) el.classList.add('show'); });  // volver a elegir sección
 })();</script>
 
 <div id="landing"><div class="lgd">
@@ -1859,6 +1875,8 @@ function setMode(m){
   document.getElementById('mComprarTerreno').classList.toggle('active',m==='comprar'&&ventaTipo==='terreno');
   document.getElementById('mAlojar').classList.toggle('active',m==='alojar');
   document.getElementById('mComunidad').classList.toggle('active',m==='comunidad');
+  var _sn=document.getElementById('pvSecName');
+  if(_sn) _sn.textContent=(m==='comunidad'?'Comunidad':m==='alojar'?'Alojarte':ventaTipo==='terreno'?'Comprar terreno':'Comprar casa');
   updateTray();
   const isComu=m==='comunidad';
   const isList=(m==='comprar'||m==='alojar')&&LISTON;
