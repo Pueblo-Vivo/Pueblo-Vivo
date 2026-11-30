@@ -1699,7 +1699,7 @@ function capturePhotos(){
    propia planilla de Alquiler: una fila cuya pregunta diga "Cotización dólar".
    Si esa fila no está, se usa este valor. Cambiarla en la planilla re-precia todo
    sin tocar la app. */
-let DOLAR_ALQ=1550;
+let DOLAR_ALQ=1700;
 /* Redondeo SIEMPRE para arriba, al mil siguiente: el precio que se publica nunca
    queda por debajo del valor real y además se lee redondo (109.000, no 108.500). */
 function pesosNum(usd){ return Math.ceil((+usd||0)*DOLAR_ALQ/1000)*1000; }
