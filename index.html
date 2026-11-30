@@ -1582,14 +1582,15 @@ function renderLvFilters(isAlojar){
   if(isAlojar){
     // Fechas y ocupación van en la barra de arriba; acá solo ordenar por precio
     html+='<select id="lfSort"><option value="">Ordenar por precio…</option>'+opt('precio-asc',LF().sort,'Menor precio')+opt('precio-desc',LF().sort,'Mayor precio')+'</select>';
-  }else{
+  }else if(ventaTipo==='terreno'){
     html+='<select id="lfPrice"><option value="">Precio: todos</option>'+[30000,50000,80000,120000,200000].map(v=>opt(v,LF().maxPrice,'Hasta USD '+money(v))).join('')+'</select>';
     html+='<select id="lfSup"><option value="0">Superficie: toda</option>'+[3000,5000,10000,20000,30000].map(v=>opt(v,LF().maxSup,'Hasta '+money(v)+' m²')).join('')+'</select>';
     html+='<select id="lfBarrio"><option value="">Barrio: todos</option>'+barriosVenta().map(b=>opt(b,LF().barrio,esc(b))).join('')+'</select>';
     html+='<select id="lfSort"><option value="">Orden: recomendado</option>'+opt('precio-asc',LF().sort,'Ordenar: menor precio')+opt('precio-desc',LF().sort,'Ordenar: mayor precio')+opt('sup-desc',LF().sort,'Ordenar: más grande')+opt('ppm',LF().sort,'Ordenar: menor USD/m²')+'</select>';
   }
   // El botón va PRIMERO: al final quedaba fuera de pantalla en el celular y no se veía
-  el.innerHTML=(anyLFilt(isAlojar)?'<button class="lvchip lvclear" id="lfClear">✕ Limpiar filtros</button>':'')+html;
+  const sinFiltros=!isAlojar&&ventaTipo==='casa';   // Comprar casa: sin filtros
+  el.innerHTML=((anyLFilt(isAlojar)&&!sinFiltros)?'<button class="lvchip lvclear" id="lfClear">✕ Limpiar filtros</button>':'')+html;
   const P=document.getElementById('lfPrice');if(P)P.onchange=e=>{LF().maxPrice=e.target.value?+e.target.value:null;renderListView();};
   const SO=document.getElementById('lfSort');if(SO)SO.onchange=e=>{LF().sort=e.target.value||'';renderListView();};
   if(isAlojar){
