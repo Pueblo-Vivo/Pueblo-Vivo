@@ -1584,7 +1584,7 @@ function openCal(opts){
   calY=base.getFullYear(); calM=base.getMonth();
   calSel=[opts.inDate||null,opts.outDate||null]; calOccupied=opts.occupied||[]; calOnDone=opts.onDone;
   document.getElementById('calTitle').textContent=opts.title||'Elegí las fechas';
-  renderCal(); document.getElementById('calModal').classList.add('show');
+  renderCal(); document.getElementById('calModal').classList.add('show'); capaAbrir(CERRAR_CAL);
 }
 function renderCal(){
   document.getElementById('calMonth').textContent=CAL_MES[calM]+' '+calY;
@@ -1605,8 +1605,8 @@ function calPick(iso){let [a,b]=calSel; if(!a||b||iso<=a)calSel=[iso,null]; else
 document.getElementById('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--;}renderCal();};
 document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++;}renderCal();};
 document.getElementById('calClear').onclick=()=>{calSel=[null,null];renderCal();};
-document.getElementById('calDone').onclick=()=>{document.getElementById('calModal').classList.remove('show'); if(calOnDone)calOnDone(calSel[0],calSel[1]);};
-document.getElementById('calModal').addEventListener('click',e=>{if(e.target.id==='calModal')document.getElementById('calModal').classList.remove('show');});
+document.getElementById('calDone').onclick=()=>{CERRAR_CAL();capaCerrar(CERRAR_CAL); if(calOnDone)calOnDone(calSel[0],calSel[1]);};
+document.getElementById('calModal').addEventListener('click',e=>{if(e.target.id==='calModal'){CERRAR_CAL();capaCerrar(CERRAR_CAL);}});
 function availabilityBlock(inf){
   const d=stayDates(), occ=(inf.ocupado||[]).slice().sort((a,b)=>a.from<b.from?-1:1);
   let head='';
@@ -2273,18 +2273,38 @@ function openCasaEditor(lote,clave){
 const sheet=document.getElementById('sheet'),scrim=document.getElementById('scrim'),scroll=document.getElementById('sheetScroll');
 let openId=null;
 const money=n=>n.toLocaleString('es-AR');
-let _pushedSheet=false;   // para que el botón "atrás" del teléfono cierre la ficha en vez de salir de la app
+/* ===== Botón "atrás" del teléfono =====
+   Todo lo que se abre encima —ficha, fotos, comparador, filtros, vista previa,
+   modales— deja una marca en el historial y se anota acá. Así el atrás cierra
+   lo último que abriste en vez de sacarte de la app. Antes sólo la ficha lo
+   hacía: el resto te echaba, y la gente volvía a entrar enseguida (en la hoja
+   Ingresos había 383 reingresos a menos de 5 minutos del anterior). */
+const CAPAS=[]; let _capaVolviendo=0;
+function capaAbrir(cerrar){ if(typeof cerrar!=='function')return;
+  CAPAS.push(cerrar); try{ history.pushState({pvCapa:CAPAS.length},''); }catch(e){} }
+function capaCerrar(cerrar){                    // la cerró un botón de la app, no el atrás
+  if(!CAPAS.length)return;
+  if(cerrar&&CAPAS[CAPAS.length-1]!==cerrar)return;   // hay algo más arriba: que lo cierre el suyo
+  CAPAS.pop();
+  try{ if(history.state&&history.state.pvCapa){ _capaVolviendo++; history.back(); } }catch(e){}
+}
+window.addEventListener('popstate',()=>{
+  if(_capaVolviendo>0){ _capaVolviendo--; return; }   // este atrás lo pedimos nosotros
+  if(CAPAS.length){ const f=CAPAS.pop(); try{ f(); }catch(e){} }
+});
+
+let _sheetCapa=null;
+function cerrarSheetVisual(){ _sheetCapa=null;
+  sheet.classList.remove('open');document.getElementById('fsheet').classList.remove('open');
+  document.getElementById('cmpsheet').classList.remove('open');document.getElementById('invsheet').classList.remove('open');
+  scrim.classList.remove('show');openId=null;renderFilters();applyFilter(); }
+function capaScrim(){ if(!_sheetCapa){ _sheetCapa=cerrarSheetVisual; capaAbrir(cerrarSheetVisual); } }
 function openSheet(id){openId=id;casaSel=0;render();
   scrim.classList.add('show');sheet.classList.add('open');highlight(id);
-  if(!_pushedSheet){ try{history.pushState({pvSheet:1},'');_pushedSheet=true;}catch(e){} }}
-function closeSheet(){sheet.classList.remove('open');document.getElementById('fsheet').classList.remove('open');
-  document.getElementById('cmpsheet').classList.remove('open');document.getElementById('invsheet').classList.remove('open');
-  scrim.classList.remove('show');openId=null;renderFilters();applyFilter();
-  if(_pushedSheet){ _pushedSheet=false; try{ if(history.state&&history.state.pvSheet) history.back(); }catch(e){} }}
+  capaScrim(); }
+function closeSheet(){ const f=_sheetCapa; cerrarSheetVisual(); if(f)capaCerrar(f); }
 scrim.onclick=closeSheet;
 document.getElementById('sheetBack').onclick=closeSheet;
-// botón/gesto "atrás" del teléfono: si hay una ficha abierta, la cierra (no sale de la página)
-window.addEventListener('popstate',()=>{ if(scrim.classList.contains('show')){ _pushedSheet=false; closeSheet(); } });
 function highlight(id){
   const lyr=layers[id];if(!lyr)return;
   try{
@@ -2613,7 +2633,7 @@ function openCompare(){
   document.getElementById('cmpScroll').innerHTML=`<h2 style="font-family:Fraunces,serif;color:var(--forest);font-size:21px;margin:4px 4px 12px">Comparar lotes</h2>
     <table class="cmp-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     <p class="disclaimer">Tocá fuera para cerrar.</p>`;
-  scrim.classList.add('show');document.getElementById('cmpsheet').classList.add('open');
+  scrim.classList.add('show');document.getElementById('cmpsheet').classList.add('open');capaScrim();
 }
 
 /* ============ Inventario real (editable) ============ */
@@ -2669,7 +2689,7 @@ function openInventory(){
   invScroll.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editListing(b.dataset.edit));
   invScroll.querySelectorAll('[data-loc]').forEach(b=>b.onclick=()=>linkStart(b.dataset.loc));
   invScroll.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delListing(b.dataset.del));
-  scrim.classList.add('show');invsheet.classList.add('open');
+  scrim.classList.add('show');invsheet.classList.add('open');capaScrim();
 }
 function editListing(key){
   const r=key?REALES.find(x=>x.key==key):{key:null,barrio:'',inmueble:'',tipo:'',legalidad:'',valorRaw:'',nota:'',loteNum:null,mapaN:null,op:'venta'};
@@ -3014,8 +3034,9 @@ function sharePDF(id){
       '<button class="fich-ok" id="fichGo">'+(puedeCompartir?'Compartir PDF':'Descargar PDF')+'</button>'+
     '</div><div class="fich-scroll"><div class="fich-hoja" id="fichHoja">'+fichaHtml(d)+'</div></div>';
   ov.classList.add('show'); document.body.style.overflow='hidden';
-  const cerrar=()=>{ ov.classList.remove('show'); document.body.style.overflow=''; };
-  document.getElementById('fichX').onclick=cerrar;
+  const cerrarVisual=()=>{ ov.classList.remove('show'); document.body.style.overflow=''; };
+  capaAbrir(cerrarVisual);
+  document.getElementById('fichX').onclick=()=>{ cerrarVisual(); capaCerrar(cerrarVisual); };
   document.getElementById('fichGo').onclick=function(){
     const b=this; if(b.disabled)return; b.disabled=true; const antes=b.textContent; b.textContent='Armando…';
     bajarFichaPdf(d).then(()=>{ b.disabled=false; b.textContent=antes; })
@@ -3061,7 +3082,7 @@ function openFilterSheet(){
     closeSheet();renderFilters();applyFilter();
     let n=0;for(const id in DATA)if(passesFilter(id))n++;toast(n+' lotes coinciden');
   };
-  scrim.classList.add('show');fsheet.classList.add('open');
+  scrim.classList.add('show');fsheet.classList.add('open');capaScrim();
 }
 
 /* ============ Admin / POI / geo ============ */
@@ -3205,13 +3226,13 @@ function openKmlManager(){ const gs=kmlGroups(), list=document.getElementById('k
   if(!gs.length){ list.innerHTML='<div class="mempty">Todavía no importaste ningún KML.<br>Usá "📂 Abrir KML" para subir uno.</div>'; }
   else{ list.innerHTML=gs.map(g=>'<div class="mitem" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:default"><div style="min-width:0"><div class="mn">'+esc(g.n)+'</div><div style="color:var(--muted);font-weight:600;font-size:12.5px">'+g.count+' elemento'+(g.count>1?'s':'')+'</div></div><button class="kmldelbtn" data-kg="'+esc(g.id)+'" style="flex:0 0 auto;border:0;background:var(--terra);color:#fff;border-radius:10px;padding:8px 13px;font-weight:700;cursor:pointer">Borrar</button></div>').join('')
       + (gs.length>1?'<button id="kmlDelAll" style="width:100%;margin-top:4px;background:#fff;border:1.5px solid var(--terra);color:var(--terra);border-radius:11px;padding:9px;font-weight:700;cursor:pointer">Borrar todos</button>':''); }
-  document.getElementById('kmlModal').classList.add('show');
+  document.getElementById('kmlModal').classList.add('show'); capaAbrir(CERRAR_KML);
   list.querySelectorAll('.kmldelbtn').forEach(b=>b.onclick=()=>{ const id=b.dataset.kg, g=kmlGroups().find(x=>x.id===id); if(g&&!confirm('¿Borrar el KML «'+g.n+'» ('+g.count+' elemento'+(g.count>1?'s':'')+')?'))return; marcas=marcas.filter(m=>!(m.kml&&(m.kg||'legacy')===id)); saveMarcas(); drawMarcas(); openKmlManager(); toast('KML borrado'); });
   const da=document.getElementById('kmlDelAll'); if(da)da.onclick=()=>{ if(!confirm('¿Borrar TODOS los KML importados?'))return; marcas=marcas.filter(m=>!m.kml); saveMarcas(); drawMarcas(); openKmlManager(); toast('KML borrados'); };
 }
 document.getElementById('btnKmlDel').onclick=openKmlManager;
-document.getElementById('kmlClose').onclick=()=>document.getElementById('kmlModal').classList.remove('show');
-document.getElementById('kmlModal').addEventListener('click',e=>{ if(e.target.id==='kmlModal')document.getElementById('kmlModal').classList.remove('show'); });
+document.getElementById('kmlClose').onclick=()=>{CERRAR_KML();capaCerrar(CERRAR_KML);};
+document.getElementById('kmlModal').addEventListener('click',e=>{ if(e.target.id==='kmlModal'){CERRAR_KML();capaCerrar(CERRAR_KML);} });
 /* Bajar mis marcas como KMZ (puntos, líneas, rutas y polígonos; las fotos van adentro del archivo) */
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
 function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
@@ -3507,8 +3528,11 @@ function enableDragSort(gallery, commit){
 
 /* ============ Visor de fotos (lightbox) ============ */
 let currentGallery=[], currentGalleryId=null, lbIndex=0;
-function openLightbox(i){ if(!currentGallery.length)return; lbIndex=i; lbShow(); document.getElementById('lightbox').classList.add('show'); }
-function closeLightbox(){ document.getElementById('lightbox').classList.remove('show'); }
+function openLightbox(i){ if(!currentGallery.length)return; lbIndex=i; lbShow(); document.getElementById('lightbox').classList.add('show'); capaAbrir(cerrarLightboxVisual); }
+function cerrarModal(id){ return function(){ var m=document.getElementById(id); if(m)m.classList.remove('show'); }; }
+const CERRAR_NOV=cerrarModal('novModal'), CERRAR_MIS=cerrarModal('misModal'), CERRAR_KML=cerrarModal('kmlModal'), CERRAR_CAL=cerrarModal('calModal');
+function cerrarLightboxVisual(){ document.getElementById('lightbox').classList.remove('show'); }
+function closeLightbox(){ cerrarLightboxVisual(); capaCerrar(cerrarLightboxVisual); }
 function lbShow(){
   const g=currentGallery[lbIndex]; if(!g)return;
   if(window.lbResetZoom)window.lbResetZoom();
@@ -3689,11 +3713,11 @@ function openNovedades(){
       }).join('')
     ).join('');
     list.querySelectorAll('[data-nov]').forEach(el=>el.onclick=()=>{
-      const pr=el.dataset.nov.split(':'); m.classList.remove('show');
+      const pr=el.dataset.nov.split(':'); CERRAR_NOV(); capaCerrar(CERRAR_NOV);
       openShared(+pr[0], pr[1]==='a'?'alquiler':'venta');
     });
   }
-  m.classList.add('show');
+  m.classList.add('show'); capaAbrir(CERRAR_NOV);
   // Al abrir el panel, todo queda leído (el resaltado se ve igual esta vez)
   if(feed.some(x=>!x.leida)){ feed.forEach(x=>x.leida=true); novGuardar(NOV_FEED,feed); novBadge(); }
 }
@@ -3733,13 +3757,13 @@ function openMis(kind){
       if(!u.comments[ci])return; u.comments.splice(ci,1); save(); toast('Nota eliminada');
       if(openId===lid)render(); openMis('notas');});
   }
-  m.classList.add('show');
+  m.classList.add('show'); capaAbrir(CERRAR_MIS);
 }
 document.getElementById('favPill').onclick=()=>openMis('fav');
 document.getElementById('notesPill').onclick=()=>openMis('notas');
 document.getElementById('seenPill').onclick=()=>openMis('vistos');
-document.getElementById('misClose').onclick=()=>document.getElementById('misModal').classList.remove('show');
-document.getElementById('misModal').onclick=e=>{if(e.target.id==='misModal')e.currentTarget.classList.remove('show');};
+document.getElementById('misClose').onclick=()=>{CERRAR_MIS();capaCerrar(CERRAR_MIS);};
+document.getElementById('misModal').onclick=e=>{if(e.target.id==='misModal'){CERRAR_MIS();capaCerrar(CERRAR_MIS);}};
 
 buildLinks();renderFilters();renderLegend();applyFilter();refreshLabels();updateRouteBadge();updateTopCounts();
 if(sb){ sbInitAuth(); loadShared(); }
@@ -3751,8 +3775,8 @@ var _pPlanillas=syncVentaSheet().then(syncRentSheet);
 _pPlanillas.then(()=>{ if(_verId!=null)try{openShared(_verId,_verParams.modo);}catch(e){} });
 Promise.all([_pPlanillas,_pCov]).then(()=>{ try{ novDetectar(); }catch(e){ console.warn('novedades',e); } });
 document.getElementById('novBtn').onclick=openNovedades;
-document.getElementById('novClose').onclick=()=>document.getElementById('novModal').classList.remove('show');
-document.getElementById('novModal').onclick=e=>{ if(e.target.id==='novModal') e.target.classList.remove('show'); };
+document.getElementById('novClose').onclick=()=>{CERRAR_NOV();capaCerrar(CERRAR_NOV);};
+document.getElementById('novModal').onclick=e=>{ if(e.target.id==='novModal'){CERRAR_NOV();capaCerrar(CERRAR_NOV);} };
 novBadge();
 syncBarrioSheet();syncPoiSheet();syncComunidadSheet();
 try{map.fitBounds(L.featureGroup(Object.values(layers)).getBounds(),{padding:[30,30]});}catch(e){}
