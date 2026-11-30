@@ -292,7 +292,7 @@ body.listmode .lv-tolist{display:none}
 .fich-fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .fich-fotos img{width:100%;border-radius:4px;display:block}
 .fich-pie{color:#867d6c;font-size:10.5px;margin-top:22px;border-top:1px solid #e6ded0;padding-top:10px;line-height:1.5}
-.lv-search{max-width:none}
+.lv-search{max-width:1010px;margin-left:auto;margin-right:auto}
 .lv-search .lvqx{border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;padding:0 2px;line-height:1}
 .comu-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:10px 16px 0}
 .comu-search input{border:0;outline:0;font-size:15px;width:100%;background:transparent;color:var(--ink)}
@@ -855,7 +855,7 @@ body.listmode .lv-tolist{display:none}
   .sheet .grip{display:none}
 }
 /* ===== Alojarte: barra de búsqueda por fechas + ocupación (estilo Booking) ===== */
-.lvstay{display:none;gap:8px;padding:2px 14px 11px;align-items:stretch;flex-wrap:wrap}
+.lvstay{display:none;gap:8px;padding:2px 14px 11px;align-items:stretch;flex-wrap:wrap;max-width:1010px;width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .lvstay.show{display:flex}
 .lvstay-seg{flex:1 1 180px;min-width:150px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0d8c8;border-radius:13px;padding:9px 13px;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .lvstay-seg svg{width:20px;height:20px;color:var(--forest);flex:none}
@@ -1555,7 +1555,7 @@ function renderListView(){
   const cardCls=id=>{const u=uget(id);return 'lot-card'+(u.fav?' is-fav':(u.seen?' is-seen':''));};   // me gusta manda sobre visto
   const seenTag=id=>uget(id).seen?'<span class="lot-tag t-seen">'+ICON.eye+'Visto</span>':'';
   const favBtn=id=>'<button class="lot-fav'+(uget(id).fav?' on':'')+'" data-fav="'+id+'" title="Me gusta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.8-10-9.3C.4 8.3 2 5 5.2 5c2 0 3.3 1.1 4 2.2C9.8 6.1 11.2 5 13.2 5 16.4 5 18 8.3 16 11.7 13.5 16.2 12 21 12 21z"/></svg></button>';
-  const dest=anyLFilt(isAlojar)?[]:(isAlojar?destAlq():destVenta());
+  const dest=(isAlojar||anyLFilt(isAlojar))?[]:destVenta();   // Alojarte sin destacados
   list.innerHTML=destHtml(dest,isAlojar?'Para alojarte':(ventaTipo==='terreno'?'Terrenos en venta':'Casas en venta'))+items.map(it=>{ const {inf,p}=it;
     if(isAlojar){
       const hab=casaField(inf,'cantidad de habitaciones'),ban=casaField(inf,'cantidad de ba');
@@ -1580,9 +1580,8 @@ function renderLvFilters(isAlojar){
   const opt=(v,cur,lab)=>'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+lab+'</option>';
   let html='';
   if(isAlojar){
-    // Fechas y ocupación ahora van en la barra de arriba (no en los filtros)
-    html+='<select id="lfPrice"><option value="">Precio: todos</option>'+[30,50,80,120,200].map(v=>opt(v,LF().maxPrice,'Hasta '+enPesos(v)+'/noche')).join('')+'</select>';
-    html+='<select id="lfSort"><option value="">Orden: recomendado</option>'+opt('precio-asc',LF().sort,'Ordenar: menor precio')+opt('precio-desc',LF().sort,'Ordenar: mayor precio')+'</select>';
+    // Fechas y ocupación van en la barra de arriba; acá solo ordenar por precio
+    html+='<select id="lfSort"><option value="">Ordenar por precio…</option>'+opt('precio-asc',LF().sort,'Menor precio')+opt('precio-desc',LF().sort,'Mayor precio')+'</select>';
   }else{
     html+='<select id="lfPrice"><option value="">Precio: todos</option>'+[30000,50000,80000,120000,200000].map(v=>opt(v,LF().maxPrice,'Hasta USD '+money(v))).join('')+'</select>';
     html+='<select id="lfSup"><option value="0">Superficie: toda</option>'+[3000,5000,10000,20000,30000].map(v=>opt(v,LF().maxSup,'Hasta '+money(v)+' m²')).join('')+'</select>';
