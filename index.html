@@ -544,7 +544,16 @@ body.listmode .lv-tolist{display:none}
 #markBar button.rec{background:#c0392b;color:#fff}
 .mk-pop{font-size:13px;text-align:center;min-width:170px}
 .mk-pop b{display:block;margin-bottom:5px;color:var(--ink)}
-.mk-foto{width:100%;max-height:130px;object-fit:cover;border-radius:8px;margin-bottom:6px}
+.mk-foto{width:100%;max-height:130px;object-fit:cover;border-radius:8px;margin-bottom:6px;cursor:zoom-in}
+/* Visor grande de la foto de un punto (tocar la miniatura) */
+#mkLb{display:none;position:fixed;inset:0;z-index:2300;background:rgba(20,18,14,.9);align-items:center;justify-content:center;padding:16px}
+#mkLb.show{display:flex}
+#mkLb .mklb-card{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;max-height:100%}
+#mkLb img{max-width:92vw;max-height:76vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5);object-fit:contain}
+#mkLb .mklb-bar{display:flex;gap:10px}
+#mkLb .mklb-bar button{border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:800;cursor:pointer}
+#mkLb #mkLbDl{background:var(--terra);color:#fff}
+#mkLb #mkLbClose{background:rgba(255,255,255,.92);color:#2a2620}
 .mk-coord{font-size:11.5px;color:var(--muted);font-family:monospace;margin-bottom:7px;word-break:break-all}
 .mk-acts{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
 .mk-acts button{border:0;background:#eee4d6;color:var(--ink);border-radius:8px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer}
@@ -1198,6 +1207,13 @@ function showInicio(){
   <div class="occrow"><span>Menores</span><div class="occctrl"><button type="button" data-occ="n" data-d="-1">−</button><b id="occN">0</b><button type="button" data-occ="n" data-d="1">+</button></div></div>
   <div class="occrow"><span>Habitaciones</span><div class="occctrl"><button type="button" data-occ="h" data-d="-1">−</button><b id="occH">0</b><button type="button" data-occ="h" data-d="1">+</button></div></div>
   <div class="occbtns"><button id="occClear" type="button">Limpiar</button><button id="occDone" type="button">Listo</button></div>
+</div></div>
+<div id="mkLb"><div class="mklb-card">
+  <img id="mkLbImg" src="" alt="Foto del punto">
+  <div class="mklb-bar">
+    <button id="mkLbDl" type="button">⤓ Descargar</button>
+    <button id="mkLbClose" type="button">Cerrar</button>
+  </div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -3211,7 +3227,7 @@ function coordTxt(c){return c[0].toFixed(6)+', '+c[1].toFixed(6);}
 function distTotal(cs){let d=0;for(let i=1;i<cs.length;i++)d+=distM(cs[i-1],cs[i]);return d;}
 function popupHtml(m,i){
   if(m.t==='p'){const c=m.c[0];
-    return '<div class="mk-pop"><b>'+esc(m.n||'Punto')+'</b>'+(m.foto?'<img class="mk-foto" src="'+m.foto+'">':'')+
+    return '<div class="mk-pop"><b>'+esc(m.n||'Punto')+'</b>'+(m.foto?'<img class="mk-foto" data-bigfoto="'+i+'" src="'+m.foto+'" title="Ver grande">':'')+
       '<div class="mk-coord">'+coordTxt(c)+'</div><div class="mk-acts">'+
       '<button data-ren="'+i+'">Nombre</button><button data-copiar="'+i+'">Copiar</button>'+
       '<button data-maps="'+i+'">Ir con Maps</button><button data-foto="'+i+'">'+(m.foto?'Cambiar foto':'Foto')+'</button>'+
@@ -3243,10 +3259,34 @@ map.on('popupopen',e=>{ const node=e.popup.getElement&&e.popup.getElement(); if(
   on('[data-copiar]','data-copiar',i=>{const t=coordTxt(marcas[i].c[0]);if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Coordenada copiada')).catch(()=>toast(t));else toast(t);});
   on('[data-maps]','data-maps',i=>{const c=marcas[i].c[0];window.open('https://www.google.com/maps?q='+c[0]+','+c[1],'_blank');});
   on('[data-foto]','data-foto',i=>{fotoIdx=i;document.getElementById('mkFile').click();});
+  on('[data-bigfoto]','data-bigfoto',i=>{ if(marcas[i]&&marcas[i].foto) openMkFoto(marcas[i].foto); });
 });
 document.getElementById('mkFile').onchange=e=>{const f=e.target.files&&e.target.files[0];const i=fotoIdx;fotoIdx=null;e.target.value='';if(!f||i==null||!marcas[i])return;
   if(esHeic(f)){toast(FOTO_NO);return;}
   const rd=new FileReader();rd.onload=()=>resizeImg(rd.result,1000,img=>{if(!img){toast(FOTO_NO);return;}if(marcas[i]){marcas[i].foto=img;saveMarcas();drawMarcas();setTimeout(()=>{const l=marcasLayer.getLayers()[i];if(l)l.openPopup();},60);toast('Foto agregada');}});rd.readAsDataURL(f);};
+/* Visor grande de la foto de un punto: verla grande + descargar (o compartir en el celu) */
+function openMkFoto(src){ if(!src)return; document.getElementById('mkLbImg').src=src; document.getElementById('mkLb').classList.add('show'); }
+function closeMkFoto(){ document.getElementById('mkLb').classList.remove('show'); document.getElementById('mkLbImg').src=''; }
+async function descargarMkFoto(){
+  const src=document.getElementById('mkLbImg').src; if(!src)return;
+  const nombre='foto-pueblo-vivo-'+Date.now()+'.jpg';
+  let blob=null; try{ blob=await (await fetch(src)).blob(); }catch(e){}
+  if(blob && navigator.share && navigator.canShare){   // en el celu: hoja de compartir → "Guardar imagen"
+    try{ const f=new File([blob],nombre,{type:blob.type||'image/jpeg'});
+      if(navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'Foto · Pueblo Vivo'}); return; }
+    }catch(e){ return; }   // compartió o canceló: no seguimos a la descarga directa
+  }
+  try{ const url=blob?URL.createObjectURL(blob):src, a=document.createElement('a');
+    a.href=url; a.download=nombre; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ try{document.body.removeChild(a);}catch(e){} if(blob)URL.revokeObjectURL(url); },1500);
+    toast('Descargando foto');
+  }catch(e){}
+}
+(function(){ const lb=document.getElementById('mkLb'); if(!lb)return;
+  document.getElementById('mkLbClose').onclick=closeMkFoto;
+  document.getElementById('mkLbDl').onclick=descargarMkFoto;
+  lb.addEventListener('click',e=>{ if(e.target===lb) closeMkFoto(); });   // tocar el fondo cierra
+})();
 drawMarcas();
 // Evito que tocar la barra/controles agregue un punto en el mapa por debajo (el bug del "primer punto")
 try{ L.DomEvent.disableClickPropagation(document.getElementById('markBar'));
