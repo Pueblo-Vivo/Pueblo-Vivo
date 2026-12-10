@@ -186,6 +186,32 @@ function PVLLENARNUEVOS(){
   if (out.length) sh.getRange(2, 1, out.length, 5).setValues(out);
 }
 
+/* ===== LIMPIAR TRUCHOS (correr a mano: elegí PVLIMPIAR arriba y ▶ Ejecutar) =====
+ * Borra de "Ingresos" e "Ingresos nuevos" las filas de prueba / truchas, por MAIL exacto
+ * (o por nombre, para "Nombre Real"). Si querés sumar o sacar alguno, editá las listas de abajo. */
+var MAILS_BASURA = [
+  '1@hotmail.com', 'c@gmail.com', 'juanperez@gmail.com', 'pepito123@gmail.com',
+  'test@gmail.com', 'pruebanuevos30nov@gmail.com', 'morettosantiago@gmail.com'
+];
+var NOMBRES_BASURA = ['nombre real'];
+function PVLIMPIAR(){
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var mails = MAILS_BASURA.map(function(m){ return m.trim().toLowerCase(); });
+  var noms  = NOMBRES_BASURA.map(function(n){ return n.trim().toLowerCase(); });
+  var total = 0;
+  ['Ingresos', 'Ingresos nuevos'].forEach(function(hoja){
+    var sh = ss.getSheetByName(hoja); if (!sh) return;
+    var n = sh.getLastRow(); if (n < 2) return;
+    var v = sh.getRange(1, 1, n, 5).getValues();   // A..E (Fecha, Nombre, WhatsApp, Tipo, Mail)
+    for (var i = n - 1; i >= 1; i--){               // de abajo hacia arriba, así no se corren los índices
+      var nombre = String(v[i][1] || '').trim().toLowerCase();
+      var mail   = String(v[i][4] || '').trim().toLowerCase();
+      if (mails.indexOf(mail) >= 0 || noms.indexOf(nombre) >= 0){ sh.deleteRow(i + 1); total++; }
+    }
+  });
+  ss.toast('Borradas ' + total + ' filas truchas.');
+}
+
 /* ===== Lista de novedades + mail de bienvenida ===== */
 function pvSumarANovedades(ss, nombre, mail, whatsapp, fecha){
   var sh = ss.getSheetByName('Novedades');
