@@ -3536,10 +3536,21 @@ async function sendVisitor(v){ if(esDueno(v.nombre))return true;   // los dueño
   catch(e){
     if(/mail/i.test(e.message||'')){ try{ const {error:e2}=await sb.from('visitantes').insert({nombre:v.nombre,whatsapp:v.whatsapp}); if(!e2)return true; }catch(_){} }
     console.warn('visitante',e); return false; } }
+/* Nombres/mails obviamente truchos (placeholder) que no queremos en los ingresos. */
+function esBasura(nombre, mail){
+  var n=' '+String(nombre||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim()+' ';
+  var pal=['nombre','apellido','fulano','mengano','perengano','test','prueba','pruebita','asd','asdf','qwer','qwerty','tucorreo','tuemail','ejemplo','aaaa','sdfg'];
+  for(var i=0;i<pal.length;i++){ if(n.indexOf(' '+pal[i]+' ')>=0) return true; }
+  var m=String(mail||'').toLowerCase().trim();
+  var mb=['tucorreo','tuemail','tumail','nombre@','ejemplo@','test@','prueba@','asd@','mail@','correo@','aaaa@'];
+  for(var j=0;j<mb.length;j++){ if(m.indexOf(mb[j])>=0) return true; }
+  return false;
+}
 function initVisitorGate(){
   const g=document.getElementById('regGate'); if(!g)return;
   if(esLinkEditor())return;   // dueños/moderadores que entran por su link no pasan por el registro
   let cur=null; try{cur=JSON.parse(localStorage.getItem(VKEY)||'null');}catch(e){}
+  if(cur && esBasura(cur.nombre, cur.mail)){ try{localStorage.removeItem(VKEY);}catch(e){} cur=null; }  // celu con nombre/mail trucho: forzar a registrarse de nuevo
   if(cur){
     if(cur.pending){ sendVisitor(cur).then(ok=>{ if(ok){cur.pending=false;try{localStorage.setItem(VKEY,JSON.stringify(cur));}catch(e){}} }); }
     // avisar cada vez que este celu vuelve a entrar (1 sola vez por sesión, así el auto-refresh no duplica)
@@ -3573,6 +3584,7 @@ function initVisitorGate(){
     if(!telOk(w)){err.textContent='Escribí un número de WhatsApp real.';wa.focus();return;}
     if(!formaOk(mail)||!mailLocalOk(mail)){err.textContent='Escribí un mail válido (ej: nombre@gmail.com).';mailEl.focus();return;}
     if(!mailValido(mail)){err.textContent='Usá un mail real: Gmail, Hotmail, Outlook, Yahoo, iCloud…';mailEl.focus();return;}
+    if(esBasura(n, mail)){err.textContent='Poné tu nombre y apellido de verdad.';nom.focus();return;}
     err.textContent=''; btn.disabled=true; btn.textContent='Entrando…';
     const chk=document.getElementById('rgNov');
     const v={nombre:n,whatsapp:w,mail:mail,when:Date.now(),novedades:!!(chk&&chk.checked)};
