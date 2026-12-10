@@ -3535,7 +3535,7 @@ async function uploadFoto(id,dataUrl){
 }
 /* ===== Registro de visitantes (control de acceso) ===== */
 const VKEY='pv_visitor_v3';  // subir la versión = re-pedir el registro a TODOS los que ya habían entrado
-const INGRESOS_URL='https://script.google.com/macros/s/AKfycbzU47H1pdtJ-pSokBtsSB13gksUNJqjnQhhkEfjR25Sdc5frSFQHGDSLAuVhpi2QhKL/exec';
+const INGRESOS_URL='https://script.google.com/macros/s/AKfycbw2yk3jtSGrThNUsqcSSVZ97W-nMNhnz-49VxOXDaRjZ2pAPJiJ9uqsLPKThn533MMq/exec';
 let verifOK=false;  // ¿el webhook soporta verificación por mail? (se detecta solo al abrir el registro)
 /* Llama al Apps Script por JSONP (para poder leer la respuesta: el POST normal es no-cors y no se puede leer). */
 function pvJsonp(url, params, timeout){
