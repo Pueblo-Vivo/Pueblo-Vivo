@@ -93,6 +93,47 @@ function doPost(e){
   }
 }
 
+/* ========================= VERIFICACIÓN POR MAIL =========================
+ * La app llama por JSONP (?accion=...&callback=...):
+ *   accion=ping   -> {ok:true}  (la app detecta que la verificación está disponible)
+ *   accion=codigo -> manda un código de 6 dígitos al mail y lo guarda 10 min
+ *   accion=verif  -> compara el código que puso la persona
+ */
+function doGet(e){
+  var p = (e && e.parameter) || {};
+  var cb = p.callback || 'cb';
+  var out;
+  try{
+    if (p.accion === 'ping')        out = {ok:true};
+    else if (p.accion === 'codigo') out = pvEnviarCodigo(p.mail);
+    else if (p.accion === 'verif')  out = pvVerificarCodigo(p.mail, p.cod);
+    else                            out = {ok:false, error:'accion'};
+  }catch(err){ out = {ok:false, error:String(err)}; }
+  return ContentService.createTextOutput(cb + '(' + JSON.stringify(out) + ')')
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+function pvCodeKey(mail){ return 'pvcod_' + String(mail||'').trim().toLowerCase(); }
+function pvEnviarCodigo(mail){
+  mail = String(mail||'').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return {ok:false, error:'mail'};
+  var codigo = '' + Math.floor(100000 + Math.random()*900000);   // 6 dígitos
+  CacheService.getScriptCache().put(pvCodeKey(mail), codigo, 600);  // vence en 10 min
+  MailApp.sendEmail({
+    to: mail,
+    subject: 'Tu código de Pueblo Vivo: ' + codigo,
+    body: 'Tu código para entrar a la app de Pueblo Vivo es:\n\n    ' + codigo + '\n\n' +
+          'Vence en 10 minutos. Si no fuiste vos, ignorá este mail.\n\nFran y Cande · Pueblo Vivo · Umepay'
+  });
+  return {ok:true};
+}
+function pvVerificarCodigo(mail, cod){
+  mail = String(mail||'').trim().toLowerCase();
+  cod  = String(cod||'').replace(/\D/g,'');
+  var guardado = CacheService.getScriptCache().get(pvCodeKey(mail));
+  if (guardado && guardado === cod){ CacheService.getScriptCache().remove(pvCodeKey(mail)); return {ok:true}; }
+  return {ok:false};
+}
+
 /* ===== INGRESOS NUEVOS (una fila por persona, solo la PRIMERA vez) =====
  * La hoja "Ingresos" sigue con TODO (nuevos + reingresos).
  * La hoja "Ingresos nuevos" junta solo la primera vez de cada persona.

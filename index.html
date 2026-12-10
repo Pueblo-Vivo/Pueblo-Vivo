@@ -455,6 +455,7 @@ body.listmode .lv-tolist{display:none}
 #regGate .rgbtn:disabled{opacity:.55}
 #regGate .rgerr{color:#c0392b;font-size:12.5px;margin-top:9px;min-height:15px}
 #regGate .rgnote{color:#a89e8d;font-size:11px;margin-top:10px}
+#regGate #rgCode .rgnote a{color:var(--terra);font-weight:700;cursor:pointer;text-decoration:underline}
 
 /* map floating controls */
 .fab-col{position:absolute;right:14px;z-index:1000;display:flex;flex-direction:column;gap:10px}
@@ -1181,6 +1182,7 @@ function showInicio(){
 </div></div>
 <div id="regGate"><div class="rgcard">
   <svg class="rglogo" viewBox="0 0 100 100" aria-label="Pueblo Vivo"><defs><linearGradient id="pvg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bf6f27"/><stop offset="1" stop-color="#ddae4c"/></linearGradient></defs><g transform="translate(50,80)" fill="none" stroke="url(#pvg2)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(-40)" d="M0,0 C-10,-18 -16,-26 -16,-37 C-16,-47 -8,-53 0,-53 C8,-53 16,-47 16,-37 C16,-26 10,-18 0,0 Z"/><path d="M0,0 C-10,-18 -16,-26 -16,-37 C-16,-47 -8,-53 0,-53 C8,-53 16,-47 16,-37 C16,-26 10,-18 0,0 Z"/><path transform="rotate(40)" d="M0,0 C-10,-18 -16,-26 -16,-37 C-16,-47 -8,-53 0,-53 C8,-53 16,-47 16,-37 C16,-26 10,-18 0,0 Z"/></g><circle cx="50" cy="90" r="3.3" fill="url(#pvg2)"/></svg>
+  <div id="rgForm">
   <h2>Bienvenid@ a la app de pueblo vivo</h2>
   <p class="sub">Dejanos tus datos para ingresar y conocer los terrenos y casas de Umepay.</p>
   <label>Tu nombre</label>
@@ -1193,6 +1195,16 @@ function showInicio(){
   <button class="rgbtn" id="rgBtn">Ingresar</button>
   <div class="rgerr" id="rgErr"></div>
   <div class="rgnote">Tus datos son solo para contactarte sobre Umepay.</div>
+  </div>
+  <div id="rgCode" style="display:none">
+  <h2>Revisá tu mail 📩</h2>
+  <p class="sub">Te mandamos un código a <b id="rgCodeMail"></b>. Ingresalo para entrar.</p>
+  <label>Código</label>
+  <input id="rgCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Ej: 123456" maxlength="6">
+  <button class="rgbtn" id="rgCodeBtn">Confirmar</button>
+  <div class="rgerr" id="rgCodeErr"></div>
+  <div class="rgnote"><a id="rgCodeResend">Reenviar código</a> &nbsp;·&nbsp; <a id="rgCodeBack">Cambiar mail</a></div>
+  </div>
 </div></div>
 <div id="calModal"><div class="card">
   <div class="calhead"><button id="calPrev" type="button">‹</button><span id="calMonth"></span><button id="calNext" type="button">›</button></div>
@@ -3524,6 +3536,20 @@ async function uploadFoto(id,dataUrl){
 /* ===== Registro de visitantes (control de acceso) ===== */
 const VKEY='pv_visitor_v3';  // subir la versión = re-pedir el registro a TODOS los que ya habían entrado
 const INGRESOS_URL='https://script.google.com/macros/s/AKfycbzU47H1pdtJ-pSokBtsSB13gksUNJqjnQhhkEfjR25Sdc5frSFQHGDSLAuVhpi2QhKL/exec';
+let verifOK=false;  // ¿el webhook soporta verificación por mail? (se detecta solo al abrir el registro)
+/* Llama al Apps Script por JSONP (para poder leer la respuesta: el POST normal es no-cors y no se puede leer). */
+function pvJsonp(url, params, timeout){
+  return new Promise(function(resolve){
+    var cb='pvcb_'+Date.now()+'_'+Math.floor(Math.random()*1e6), done=false, s=document.createElement('script');
+    var to=setTimeout(function(){ fin(null); }, timeout||7000);
+    function fin(data){ if(done)return; done=true; clearTimeout(to); try{delete window[cb];}catch(e){window[cb]=undefined;} try{s.remove();}catch(e){} resolve(data); }
+    window[cb]=function(d){ fin(d); };
+    s.onerror=function(){ fin(null); };
+    var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+    s.src=url+'?'+qs+'&callback='+cb;
+    document.head.appendChild(s);
+  });
+}
 // Dueños de la app: NO se registran ni cuentan como reingreso (solo se loguean los clientes)
 const DUENOS=['santiago','fran silveyra','candelaria','santiago moretto','candelaria rivas','santi prueba'];
 function esDueno(nombre){ const n=(nombre||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim(); return DUENOS.indexOf(n)>=0; }
@@ -3558,6 +3584,7 @@ function initVisitorGate(){
     return;
   }
   g.classList.add('show');
+  try{ pvJsonp(INGRESOS_URL,{accion:'ping'},6000).then(function(r){ verifOK=!!(r&&r.ok); }); }catch(e){}   // ¿hay verificación por mail?
   const nom=document.getElementById('rgNom'),wa=document.getElementById('rgWA'),mailEl=document.getElementById('rgMail'),btn=document.getElementById('rgBtn'),err=document.getElementById('rgErr');
   // Mail con forma real Y de un proveedor conocido (así no pasa "asd@asd.com" ni basura tipo "1231231").
   // No verifica que la casilla exista (eso necesita mandar un código), solo que el dominio sea de verdad.
@@ -3585,16 +3612,44 @@ function initVisitorGate(){
     if(!formaOk(mail)||!mailLocalOk(mail)){err.textContent='Escribí un mail válido (ej: nombre@gmail.com).';mailEl.focus();return;}
     if(!mailValido(mail)){err.textContent='Usá un mail real: Gmail, Hotmail, Outlook, Yahoo, iCloud…';mailEl.focus();return;}
     if(esBasura(n, mail)){err.textContent='Poné tu nombre y apellido de verdad.';nom.focus();return;}
-    err.textContent=''; btn.disabled=true; btn.textContent='Entrando…';
+    err.textContent='';
     const chk=document.getElementById('rgNov');
     const v={nombre:n,whatsapp:w,mail:mail,when:Date.now(),novedades:!!(chk&&chk.checked)};
-    try{sessionStorage.setItem('pv_entry_logged','1');}catch(e){}  // ya queda avisado en esta sesión
-    sendToSheet(v);                       // a la hoja Ingresos (registro nuevo)
-    const ok=await sendVisitor(v); v.pending=!ok;   // respaldo Supabase (con reintento)
-    try{localStorage.setItem(VKEY,JSON.stringify(v));}catch(e){}
-    g.classList.remove('show');
-    showInicio();   // al terminar el registro, mostrar la pantalla de inicio
+    async function completar(){
+      btn.disabled=true; btn.textContent='Entrando…';
+      try{sessionStorage.setItem('pv_entry_logged','1');}catch(e){}  // ya queda avisado en esta sesión
+      sendToSheet(v);                       // a la hoja Ingresos (registro nuevo)
+      const ok=await sendVisitor(v); v.pending=!ok;   // respaldo Supabase (con reintento)
+      try{localStorage.setItem(VKEY,JSON.stringify(v));}catch(e){}
+      g.classList.remove('show');
+      showInicio();   // al terminar el registro, mostrar la pantalla de inicio
+    }
+    if(!verifOK){ completar(); return; }   // sin verificación disponible: registra directo (no rompe nada)
+    btn.disabled=true; btn.textContent='Enviando código…';
+    const rc=await pvJsonp(INGRESOS_URL,{accion:'codigo',mail:mail},8000);
+    btn.disabled=false; btn.textContent='Ingresar';
+    if(!rc){ completar(); return; }                 // no llegó respuesta: no romper, registra directo
+    if(!rc.ok){ err.textContent='No pudimos enviar el código. Probá de nuevo.'; return; }
+    pasoCodigo(v, completar);
   };
+  function pasoCodigo(v, completar){
+    document.getElementById('rgForm').style.display='none';
+    const cs=document.getElementById('rgCode'); cs.style.display='';
+    document.getElementById('rgCodeMail').textContent=v.mail;
+    const ci=document.getElementById('rgCodeInput'); ci.value=''; try{ci.focus();}catch(e){}
+    const cerr=document.getElementById('rgCodeErr'); cerr.textContent='';
+    const cbtn=document.getElementById('rgCodeBtn');
+    cbtn.onclick=async()=>{
+      const cod=(ci.value||'').replace(/\D/g,'');
+      if(cod.length<4){ cerr.textContent='Ingresá el código que te llegó al mail.'; return; }
+      cbtn.disabled=true; cbtn.textContent='Verificando…';
+      const rv=await pvJsonp(INGRESOS_URL,{accion:'verif',mail:v.mail,cod:cod},8000);
+      cbtn.disabled=false; cbtn.textContent='Confirmar';
+      if(rv && rv.ok){ completar(); } else { cerr.textContent='Código incorrecto o vencido. Revisá el mail.'; }
+    };
+    document.getElementById('rgCodeBack').onclick=()=>{ cs.style.display='none'; document.getElementById('rgForm').style.display=''; };
+    document.getElementById('rgCodeResend').onclick=async()=>{ cerr.textContent='Reenviando…'; const r=await pvJsonp(INGRESOS_URL,{accion:'codigo',mail:v.mail},8000); cerr.textContent=(r&&r.ok)?'Te reenviamos el código ✓':'No se pudo reenviar.'; };
+  }
 }
 function enterAdmin(on){
   adminMode=on;
