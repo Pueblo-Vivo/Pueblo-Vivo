@@ -1307,7 +1307,7 @@ function driveSrc(s){return isPath(s)?s:'https://drive.google.com/thumbnail?id='
 function gphoto(s,off){const alt=isPath(s)?'':`onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://lh3.googleusercontent.com/d/${s}=w1400'}"`;const da=(off!=null)?` data-off="${off}"`:'';return `<img class="gphoto${off!=null?' adminimg':''}"${da} loading="lazy" src="${driveSrc(s)}" ${alt} alt="">`;}
 
 /* ============ Mapa ============ */
-const map=L.map('map',{zoomControl:false,rotate:true,touchRotate:true,shiftKeyRotate:true,rotateControl:false,bearing:0}).setView(CENTRO,15);
+const map=L.map('map',{zoomControl:false,preferCanvas:true,rotate:true,touchRotate:true,shiftKeyRotate:true,rotateControl:false,bearing:0}).setView(CENTRO,15);
 L.control.zoom({position:'bottomright'}).addTo(map);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'});
 const calle=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
