@@ -4124,7 +4124,12 @@ function arOrient(e){ if(e.alpha==null&&e.webkitCompassHeading==null)return;
   if(e.alpha!=null)arAlpha=arAlpha==null?e.alpha:_emaAng(arAlpha,e.alpha,0.35);
   if(e.beta!=null)arBeta=_ema(arBeta,e.beta,0.35);
   if(e.gamma!=null)arGamma=_ema(arGamma,e.gamma,0.35);
-  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)){ const h=e.webkitCompassHeading*Math.PI/180; _cS=_ema(_cS,Math.sin(h),0.3); _cC=_ema(_cC,Math.cos(h),0.3); arCompass=(Math.atan2(_cS,_cC)*180/Math.PI+360)%360; }
+  // Rumbo de la brújula: iPhone usa webkitCompassHeading; Android usa alpha ABSOLUTO (360-alpha),
+  // igual que el beam de ubicación del mapa. Sin esto, en Android el norte quedaba a la deriva.
+  let hc=null;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)) hc=e.webkitCompassHeading;
+  else if(e.absolute===true&&typeof e.alpha==='number') hc=(360-e.alpha)%360;
+  if(hc!=null){ const h=hc*Math.PI/180; _cS=_ema(_cS,Math.sin(h),0.3); _cC=_ema(_cC,Math.cos(h),0.3); arCompass=(Math.atan2(_cS,_cC)*180/Math.PI+360)%360; }
 }
 function _emaAng(p,v,k){ // promedio de ángulos con wrap 0..360
   const pr=p*Math.PI/180, vr=v*Math.PI/180, s=_ema(Math.sin(pr),Math.sin(vr),k), c=_ema(Math.cos(pr),Math.cos(vr),k); return (Math.atan2(s,c)*180/Math.PI+360)%360; }
